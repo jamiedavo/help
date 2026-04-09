@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Straight Word</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --ink: #1a1a18; --paper: #f5f0e8; --paper2: #ede8df;
+  --accent: #c8381a; --green: #2a5c3f; --muted: #6b6660; --border: #c4bfb5;
+}
+body { font-family: 'IBM Plex Sans', sans-serif; background: var(--paper); color: var(--ink); min-height: 100vh; }
+
+header { background: var(--ink); color: var(--paper); padding: 1.75rem 1.5rem 1.5rem; border-bottom: 4px solid var(--accent); }
+.header-kicker { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.15em; color: var(--accent); text-transform: uppercase; margin-bottom: 0.4rem; }
+h1 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(2.8rem, 7vw, 5rem); letter-spacing: 0.02em; line-height: 0.9; color: var(--paper); margin-bottom: 0.6rem; }
+.header-sub { font-size: 15px; color: #b8b4ac; max-width: 500px; line-height: 1.5; }
+
+main { max-width: 680px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+
+.steps-bar { display: flex; align-items: center; margin-bottom: 2rem; }
+.step-dot { display: flex; align-items: center; gap: 8px; }
+.step-line { flex: 1; height: 2px; background: var(--border); margin: 0 6px; transition: background 0.3s; }
+.step-num { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 500; color: var(--muted); background: var(--paper); flex-shrink: 0; transition: all 0.2s; }
+.step-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+@media (max-width: 420px) { .step-label { display: none; } }
+.step-dot.active .step-num { background: var(--ink); border-color: var(--ink); color: white; }
+.step-dot.active .step-label { color: var(--ink); font-weight: 500; }
+.step-dot.done .step-num { background: var(--green); border-color: var(--green); color: white; }
+.step-line.done { background: var(--green); }
+
+.panel { display: none; }
+.panel.active { display: block; }
+.panel-heading { font-family: 'Bebas Neue', sans-serif; font-size: 1.9rem; letter-spacing: 0.03em; margin-bottom: 0.35rem; }
+.panel-sub { font-size: 14px; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.5; }
+
+.type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+.type-btn { background: white; border: 2px solid var(--border); border-radius: 8px; padding: 1rem 0.875rem; cursor: pointer; text-align: left; transition: border-color 0.15s, background 0.15s; display: flex; flex-direction: column; gap: 5px; }
+.type-btn:hover { border-color: var(--ink); }
+.type-btn.selected { border-color: var(--ink); background: var(--paper2); }
+.type-icon { font-size: 24px; line-height: 1; }
+.type-name { font-weight: 500; font-size: 14px; }
+.type-hint { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+.field-label { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; display: block; }
+textarea { width: 100%; border: 2px solid var(--border); border-radius: 8px; padding: 0.875rem 1rem; font-family: 'IBM Plex Sans', sans-serif; font-size: 15px; line-height: 1.6; color: var(--ink); background: white; resize: vertical; min-height: 160px; outline: none; transition: border-color 0.15s; margin-bottom: 1rem; }
+textarea:focus { border-color: var(--ink); }
+
+.or-row { display: flex; align-items: center; gap: 10px; margin: 0.5rem 0 1rem; }
+.or-row::before, .or-row::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.or-row span { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+.upload-zone { border: 2px dashed var(--border); border-radius: 8px; padding: 1.75rem 1.5rem; text-align: center; cursor: pointer; background: white; position: relative; transition: border-color 0.15s, background 0.15s; margin-bottom: 1rem; }
+.upload-zone:hover, .upload-zone.dragover { border-color: var(--ink); background: var(--paper2); }
+.upload-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.upload-big { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+.upload-small { font-size: 13px; color: var(--muted); }
+
+.file-preview { display: none; align-items: center; gap: 12px; background: var(--paper2); border: 2px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; }
+.file-preview.active { display: flex; }
+.file-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); flex-shrink: 0; }
+.file-thumb-pdf { width: 44px; height: 44px; background: var(--accent); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif; font-size: 1rem; color: white; flex-shrink: 0; }
+.file-info { flex: 1; min-width: 0; }
+.file-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-size { font-size: 12px; color: var(--muted); }
+.file-clear { background: none; border: 1px solid var(--border); border-radius: 4px; padding: 4px 10px; font-size: 12px; cursor: pointer; color: var(--muted); flex-shrink: 0; }
+.file-clear:hover { color: var(--accent); border-color: var(--accent); }
+
+input[type="text"] { width: 100%; border: 2px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem; font-family: 'IBM Plex Sans', sans-serif; font-size: 15px; color: var(--ink); background: white; outline: none; transition: border-color 0.15s; margin-bottom: 1rem; }
+input[type="text"]:focus { border-color: var(--ink); }
+input[type="text"]::placeholder { color: #bbb; }
+
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 0.5rem; }
+.btn-next { background: var(--ink); color: var(--paper); border: none; border-radius: 8px; padding: 0.8rem 1.75rem; font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; letter-spacing: 0.06em; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+.btn-next:hover { background: #333; }
+.btn-next:active { transform: scale(0.98); }
+.btn-next:disabled { background: var(--border); cursor: not-allowed; transform: none; }
+.btn-next.red { background: var(--accent); }
+.btn-next.red:hover { background: #a82e14; }
+.btn-back { background: none; border: 2px solid var(--border); border-radius: 8px; padding: 0.75rem 1.25rem; font-family: 'IBM Plex Mono', monospace; font-size: 12px; cursor: pointer; color: var(--muted); transition: border-color 0.15s, color 0.15s; }
+.btn-back:hover { border-color: var(--ink); color: var(--ink); }
+
+.loading-wrap { display: none; align-items: center; gap: 14px; padding: 2.5rem 0; }
+.loading-wrap.active { display: flex; }
+.spinner { width: 24px; height: 24px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-main { font-size: 16px; font-weight: 500; }
+.loading-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+.error-box { display: none; background: #fdf0ee; border: 2px solid #f0a090; border-radius: 8px; padding: 0.875rem 1rem; font-size: 14px; color: var(--accent); margin-bottom: 1rem; }
+.error-box.active { display: block; }
+
+.results { display: none; }
+.results.active { display: block; }
+
+.result-block { border-radius: 8px; margin-bottom: 1rem; overflow: hidden; border: 2px solid var(--border); }
+.result-header { display: flex; align-items: center; gap: 12px; padding: 0.875rem 1.125rem; border-bottom: 2px solid var(--border); }
+.result-num { font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; color: white; background: var(--ink); width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 4px; flex-shrink: 0; }
+.result-title { font-weight: 500; font-size: 15px; }
+.result-body { padding: 1.125rem 1.25rem; font-size: 15px; line-height: 1.75; }
+.result-body p { margin-bottom: 0.625rem; }
+.result-body p:last-child { margin-bottom: 0; }
+
+.rb1 { background: #fdf8f0; } .rb1 .result-header { background: #faecd5; }
+.rb2 { background: #f7fdf8; } .rb2 .result-header { background: #d8eed9; }
+.rb3 { background: #f0f6fd; } .rb3 .result-header { background: #d5e5f7; }
+.rb4 { background: #fdf2f0; } .rb4 .result-header { background: #f5d8d4; }
+.rb4 .result-num { background: var(--accent); }
+
+.action-step { background: white; border: 2px solid var(--border); border-left: 5px solid var(--green); border-radius: 0 8px 8px 0; padding: 1rem 1rem 1rem 0.875rem; margin-bottom: 0.75rem; }
+.action-step:last-child { margin-bottom: 0; }
+.action-num { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--green); margin-bottom: 5px; font-weight: 500; }
+.action-text { font-size: 15px; line-height: 1.6; }
+
+.script-wrap { margin-top: 10px; }
+.script-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+.script-box { background: var(--paper2); border: 1.5px solid var(--border); border-radius: 5px; padding: 0.75rem 1rem; font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 1.65; font-style: italic; }
+
+.do-first { background: #fff8e1; border: 2px solid #f0c040; border-radius: 8px; padding: 0.875rem 1rem; margin-top: 0.75rem; font-weight: 500; font-size: 14px; color: #7a5010; }
+
+.warning-pill { display: inline-flex; align-items: center; gap: 6px; background: #faecd5; border: 1.5px solid #e8c890; border-radius: 20px; padding: 5px 14px; font-size: 13px; font-weight: 500; color: #7a5010; margin-bottom: 0.75rem; }
+.ok-pill { display: inline-flex; align-items: center; gap: 6px; background: #d8eed9; border: 1.5px solid #90c890; border-radius: 20px; padding: 5px 14px; font-size: 13px; font-weight: 500; color: #1a5020; margin-bottom: 0.75rem; }
+
+.reset-btn { background: none; border: 2px solid var(--border); border-radius: 8px; padding: 0.625rem 1.25rem; font-family: 'IBM Plex Mono', monospace; font-size: 12px; cursor: pointer; color: var(--muted); margin-top: 1.5rem; transition: border-color 0.15s, color 0.15s; }
+.reset-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+.disclaimer { font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 2rem; line-height: 1.7; }
+
+footer { text-align: center; padding: 1.25rem; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); border-top: 1px solid var(--border); background: var(--paper2); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-kicker">Free help — no judgement — NZ</div>
+  <h1>The Straight Word</h1>
+  <p class="header-sub">Got a confusing letter, email, or text? Three steps and we'll tell you exactly what it means and what to do about it.</p>
+</header>
+
+<main>
+
+  <div class="steps-bar">
+    <div class="step-dot active" id="dot1"><div class="step-num" id="num1">1</div><div class="step-label">What is it?</div></div>
+    <div class="step-line" id="line1"></div>
+    <div class="step-dot" id="dot2"><div class="step-num" id="num2">2</div><div class="step-label">Show us</div></div>
+    <div class="step-line" id="line2"></div>
+    <div class="step-dot" id="dot3"><div class="step-num" id="num3">3</div><div class="step-label">Anything else?</div></div>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- STEP 1 -->
+  <div class="panel active" id="panel1">
+    <div class="panel-heading">What have you got?</div>
+    <p class="panel-sub">Pick the one that fits best.</p>
+    <div class="type-grid">
+      <button class="type-btn" onclick="selectType('letter')" id="type-letter">
+        <div class="type-icon">📄</div>
+        <div class="type-name">Letter or email</div>
+        <div class="type-hint">WINZ, lawyer, employer, bank</div>
+      </button>
+      <button class="type-btn" onclick="selectType('text')" id="type-text">
+        <div class="type-icon">💬</div>
+        <div class="type-name">Text message</div>
+        <div class="type-hint">Debt collector, landlord, employer</div>
+      </button>
+      <button class="type-btn" onclick="selectType('call')" id="type-call">
+        <div class="type-icon">📞</div>
+        <div class="type-name">Phone call</div>
+        <div class="type-hint">Tell us what they said</div>
+      </button>
+      <button class="type-btn" onclick="selectType('notice')" id="type-notice">
+        <div class="type-icon">⚠️</div>
+        <div class="type-name">Notice or form</div>
+        <div class="type-hint">Tenancy, court, tribunal, fines</div>
+      </button>
+      <button class="type-btn" onclick="selectType('work')" id="type-work">
+        <div class="type-icon">💼</div>
+        <div class="type-name">Work stuff</div>
+        <div class="type-hint">Warning, PIP, redundancy, HR</div>
+      </button>
+      <button class="type-btn" onclick="selectType('other')" id="type-other">
+        <div class="type-icon">🤷</div>
+        <div class="type-name">Not sure</div>
+        <div class="type-hint">Just show us and we'll figure it out</div>
+      </button>
+    </div>
+    <div class="btn-row">
+      <button class="btn-next" id="btn1" onclick="goToStep2()" disabled>Next →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="panel" id="panel2">
+    <div class="panel-heading" id="p2heading">Show us what you've got</div>
+    <p class="panel-sub" id="p2sub">Paste the text below, or upload a photo or PDF.</p>
+
+    <div id="pasteArea">
+      <label class="field-label" id="textLabel">Paste the text here</label>
+      <textarea id="correspondence" placeholder="Paste it here..."></textarea>
+    </div>
+
+    <div id="uploadArea">
+      <div class="or-row"><span>or upload instead</span></div>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept="image/*,.pdf" onchange="handleFile(this.files[0])">
+        <div class="upload-big">📎 Tap to choose a file</div>
+        <div class="upload-small">Photo, screenshot, or PDF — up to 20MB</div>
+      </div>
+      <div class="file-preview" id="filePreview">
+        <div id="fileThumbWrap"></div>
+        <div class="file-info">
+          <div class="file-name" id="fileName"></div>
+          <div class="file-size" id="fileSize"></div>
+        </div>
+        <button class="file-clear" onclick="clearFile()">Remove</button>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-back" onclick="goTo(1)">← Back</button>
+      <button class="btn-next" onclick="goToStep3()">Next →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="panel" id="panel3">
+    <div class="panel-heading">Anything else we should know?</div>
+    <p class="panel-sub">Optional — but it helps us give better advice. Things like: "I'm on a benefit", "I've never missed a payment", "I already spoke to them once", "I'm renting", "I'm a solo parent".</p>
+    <label class="field-label">Tell us here (or just leave it blank)</label>
+    <input type="text" id="context" placeholder="e.g. I've never been late with rent, I got this out of nowhere...">
+    <div class="btn-row">
+      <button class="btn-back" onclick="goTo(2)">← Back</button>
+      <button class="btn-next red" onclick="analyse()">Read It For Me →</button>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading-wrap" id="loading">
+    <div class="spinner"></div>
+    <div>
+      <div class="loading-main">Reading between the lines...</div>
+      <div class="loading-sub">This takes about 10 seconds</div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results" id="results">
+    <div class="result-block rb1">
+      <div class="result-header"><div class="result-num">1</div><div class="result-title">What this actually means</div></div>
+      <div class="result-body" id="s1body"></div>
+    </div>
+    <div class="result-block rb2">
+      <div class="result-header"><div class="result-num">2</div><div class="result-title">What they're trying to do</div></div>
+      <div class="result-body" id="s2body"></div>
+    </div>
+    <div class="result-block rb3">
+      <div class="result-header"><div class="result-num">3</div><div class="result-title">What to do now — step by step</div></div>
+      <div class="result-body" id="s3body"></div>
+    </div>
+    <div class="result-block rb4">
+      <div class="result-header"><div class="result-num">4</div><div class="result-title">What happens if you do nothing</div></div>
+      <div class="result-body" id="s4body"></div>
+    </div>
+    <button class="reset-btn" onclick="startAgain()">↩ Do another one</button>
+    <div class="disclaimer">
+      This is plain-language information, not legal advice. For serious matters — <strong>Community Law Centres NZ is free</strong>, google your nearest one. CAB is also free. For work issues, MBIE offers free employment mediation.
+    </div>
+  </div>
+
+</main>
+
+<footer>The Straight Word — on your side, always &nbsp;|&nbsp; Free · No login · No judgement</footer>
+
+<script>
+let selectedType = null;
+let uploadedFile = null;
+
+const typeCfg = {
+  letter: { heading: 'Paste the letter or email', sub: 'Copy the text and paste it below. Or take a photo and upload it instead.', label: 'Paste the text here', ph: 'Paste the letter or email here...' },
+  text:   { heading: 'Paste the text message', sub: 'Copy and paste it below. Include everything they wrote.', label: 'Paste the text message here', ph: 'Paste the text message here...' },
+  call:   { heading: 'Tell us what they said on the phone', sub: "Write it out like you're telling a mate. Who called, what did they want, what did they say?", label: 'Tell us what happened', ph: "e.g. A woman from Baycorp rang, said I owe $450 to Spark. Said they'd take legal action if I didn't pay today..." },
+  notice: { heading: 'Paste or upload the notice', sub: 'Copy the text below, or take a photo and upload it.', label: 'Paste the notice here', ph: 'Paste the notice here...' },
+  work:   { heading: 'Paste the work correspondence', sub: "Paste the email or letter. Or just describe what happened — we won't judge.", label: 'Paste it here', ph: 'Paste the letter or email, or describe what happened...' },
+  other:  { heading: "Show us what you've got", sub: "Paste it below or upload a photo. We'll figure it out.", label: 'Paste the text here', ph: 'Paste it here or describe what happened...' }
+};
+
+const SYSTEM_PROMPT = `You are a plain-language advocate for everyday New Zealanders. You help people understand correspondence from employers, government agencies, debt collectors, landlords, lawyers, or anyone in a position of power.
+
+Respond in exactly four sections using these XML tags. Write like a straight-talking Kiwi friend who knows the system — warm, direct, completely on the person's side.
+
+<section1>
+WHAT THIS ACTUALLY MEANS
+2-4 short paragraphs. Plain English, zero jargon. If you must use an official term, immediately explain it in plain words in brackets. Tell them exactly what the sender wants. Be specific.
+</section1>
+
+<section2>
+WHAT THEY ARE TRYING TO DO
+1-3 paragraphs. Be honest about the sender's real intention. Pressuring? Scaring? Legally covering themselves? Genuinely trying to help? Say it plainly. Don't be neutral if that leaves the person worse off.
+</section2>
+
+<section3>
+WHAT TO DO NOW — STEP BY STEP
+Number each step. Each step must be concrete and specific — not "consider contacting them" but "call them on 0800 XXX and say this". For any step involving a call or message, include an exact script on the next line formatted as:
+[SCRIPT: the exact words to say or send]
+
+Keep scripts short and plain. Always include at least one free option — if so, name the specific free service (Community Law Centre, CAB, MBIE, ERA). End your steps with a line starting with DO THIS FIRST: — the single most important first action.
+</section3>
+
+<section4>
+WHAT HAPPENS IF YOU DO NOTHING
+Start with either [WARNING] or [OK TO WAIT]. Be honest and specific. Give a real timeframe if there is one. If doing nothing is actually fine, say so clearly — don't scare people unnecessarily.
+</section4>
+
+Critical rules:
+- No jargon without immediate plain-English explanation in brackets
+- Never hedge so much the advice becomes useless  
+- Always on the person's side, not the sender's
+- Write like a Kiwi — plain, warm, no waffle
+- Sections 1 and 2: plain paragraphs only, no bullet points
+- Section 3: numbered steps only
+- Always all four sections`;
+
+function selectType(t) {
+  selectedType = t;
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('type-' + t).classList.add('selected');
+  document.getElementById('btn1').disabled = false;
+}
+
+function goToStep2() {
+  if (!selectedType) { showError('Pick one of the options above first.'); return; }
+  hideError();
+  const c = typeCfg[selectedType];
+  document.getElementById('p2heading').textContent = c.heading;
+  document.getElementById('p2sub').textContent = c.sub;
+  document.getElementById('textLabel').textContent = c.label;
+  document.getElementById('correspondence').placeholder = c.ph;
+  document.getElementById('uploadArea').style.display = selectedType === 'call' ? 'none' : 'block';
+  goTo(2);
+}
+
+function goToStep3() {
+  const text = document.getElementById('correspondence').value.trim();
+  if (!text && !uploadedFile) { showError('Please paste some text or upload a file first.'); return; }
+  hideError();
+  goTo(3);
+}
+
+function goTo(n) {
+  [1,2,3].forEach(i => {
+    document.getElementById('panel' + i).classList.toggle('active', i === n);
+    const dot = document.getElementById('dot' + i);
+    const num = document.getElementById('num' + i);
+    dot.classList.remove('active','done');
+    if (i === n) dot.classList.add('active');
+    else if (i < n) { dot.classList.add('done'); num.textContent = '✓'; }
+    else num.textContent = i;
+  });
+  document.getElementById('line1').classList.toggle('done', n > 1);
+  document.getElementById('line2').classList.toggle('done', n > 2);
+  document.getElementById('results').classList.remove('active');
+  document.getElementById('loading').classList.remove('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function handleFile(file) {
+  if (!file) return;
+  if (file.size > 20 * 1024 * 1024) { showError('File too large — max 20MB.'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    uploadedFile = { base64: e.target.result.split(',')[1], type: file.type, name: file.name, size: file.size };
+    const wrap = document.getElementById('fileThumbWrap');
+    wrap.innerHTML = file.type.startsWith('image/')
+      ? '<img class="file-thumb" src="' + URL.createObjectURL(file) + '">'
+      : '<div class="file-thumb-pdf">PDF</div>';
+    document.getElementById('fileName').textContent = file.name;
+    document.getElementById('fileSize').textContent = file.size < 1048576 ? Math.round(file.size/1024) + ' KB' : (file.size/1048576).toFixed(1) + ' MB';
+    document.getElementById('filePreview').classList.add('active');
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearFile() {
+  uploadedFile = null;
+  document.getElementById('fileInput').value = '';
+  document.getElementById('filePreview').classList.remove('active');
+  document.getElementById('fileThumbWrap').innerHTML = '';
+}
+
+const zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('dragover'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+
+async function analyse() {
+  const text = document.getElementById('correspondence').value.trim();
+  const context = document.getElementById('context').value.trim();
+  hideError();
+
+  [1,2,3].forEach(i => { const dot = document.getElementById('dot' + i); dot.classList.remove('active'); dot.classList.add('done'); document.getElementById('num' + i).textContent = '✓'; });
+  document.getElementById('line1').classList.add('done');
+  document.getElementById('line2').classList.add('done');
+  document.getElementById('panel3').classList.remove('active');
+  document.getElementById('loading').classList.add('active');
+  document.getElementById('results').classList.remove('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const typeNames = { letter:'letter or email', text:'text message', call:'phone call', notice:'official notice', work:'workplace correspondence', other:'correspondence' };
+
+  try {
+    const parts = [];
+    if (uploadedFile) {
+      parts.push(uploadedFile.type === 'application/pdf'
+        ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: uploadedFile.base64 } }
+        : { type: 'image', source: { type: 'base64', media_type: uploadedFile.type, data: uploadedFile.base64 } });
+    }
+    let prompt = uploadedFile && !text
+      ? 'Please analyse this ' + (typeNames[selectedType]||'correspondence') + ' for me.'
+      : 'Here is the ' + (typeNames[selectedType]||'correspondence') + ':\n\n' + text;
+    if (context) prompt += '\n\nExtra context about my situation: ' + context;
+    parts.push({ type: 'text', text: prompt });
+
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1200, system: SYSTEM_PROMPT, messages: [{ role: 'user', content: parts }] })
+    });
+
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error?.message || 'Something went wrong.');
+    parseAndDisplay(data.content.map(b => b.text||'').join(''));
+
+  } catch (err) {
+    document.getElementById('loading').classList.remove('active');
+    document.getElementById('panel3').classList.add('active');
+    showError('Something went wrong: ' + err.message);
+  }
+}
+
+function parseAndDisplay(text) {
+  const get = tag => { const m = text.match(new RegExp('<'+tag+'>([\\s\\S]*?)</'+tag+'>')); return m ? m[1].trim() : ''; };
+  document.getElementById('s1body').innerHTML = toParas(get('section1'));
+  document.getElementById('s2body').innerHTML = toParas(get('section2'));
+  document.getElementById('s3body').innerHTML = buildSteps(get('section3'));
+  document.getElementById('s4body').innerHTML = buildS4(get('section4'));
+  document.getElementById('loading').classList.remove('active');
+  document.getElementById('results').classList.add('active');
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function toParas(text) {
+  if (!text) return '<p>Nothing to show.</p>';
+  return text.split('\n').filter(l => l.trim()).map(l => '<p>' + l.trim() + '</p>').join('');
+}
+
+function buildSteps(text) {
+  if (!text) return '<p>No steps available.</p>';
+  let html = '';
+  const lines = text.split('\n').filter(l => l.trim());
+  let stepN = 0;
+  let inStep = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i].trim();
+
+    if (/^DO THIS FIRST[:\s]/i.test(l)) {
+      if (inStep) { html += '</div>'; inStep = false; }
+      html += '<div class="do-first">⭐ ' + l + '</div>';
+      continue;
+    }
+
+    if (/^\[SCRIPT:/i.test(l)) {
+      const raw = l.replace(/^\[SCRIPT:\s*/i,'').replace(/\]$/,'').trim().replace(/^["']|["']$/g,'').replace(/^Say this word for word:\s*/i,'');
+      html += '<div class="script-wrap"><div class="script-label">What to say / send</div><div class="script-box">"' + raw + '"</div></div>';
+      if (inStep && (i+1 >= lines.length || !/^\[SCRIPT:/i.test(lines[i+1]))) { html += '</div>'; inStep = false; }
+      continue;
+    }
+
+    if (/^\d+[\.\)]\s/.test(l)) {
+      if (inStep) { html += '</div>'; inStep = false; }
+      stepN++;
+      const body = l.replace(/^\d+[\.\)]\s+/,'');
+      html += '<div class="action-step"><div class="action-num">Step ' + stepN + '</div><div class="action-text">' + body + '</div>';
+      inStep = true;
+      continue;
+    }
+
+    if (inStep) { html += '</div>'; inStep = false; }
+    if (l) html += '<p style="margin-bottom:0.5rem">' + l + '</p>';
+  }
+  if (inStep) html += '</div>';
+  return html;
+}
+
+function buildS4(text) {
+  if (!text) return '<p>Nothing to show.</p>';
+  let html = '';
+  for (const line of text.split('\n').filter(l => l.trim())) {
+    const l = line.trim();
+    if (/^\[WARNING\]/i.test(l)) {
+      html += '<div class="warning-pill">⚠ Take action — don\'t ignore this</div>';
+      const rest = l.replace(/^\[WARNING\]\s*/i,'');
+      if (rest) html += '<p>' + rest + '</p>';
+    } else if (/^\[OK TO WAIT\]/i.test(l)) {
+      html += '<div class="ok-pill">✓ No immediate rush</div>';
+      const rest = l.replace(/^\[OK TO WAIT\]\s*/i,'');
+      if (rest) html += '<p>' + rest + '</p>';
+    } else {
+      html += '<p>' + l + '</p>';
+    }
+  }
+  return html;
+}
+
+function showError(msg) { const b = document.getElementById('errorBox'); b.textContent = msg; b.classList.add('active'); b.scrollIntoView({ behavior:'smooth', block:'nearest' }); }
+function hideError() { document.getElementById('errorBox').classList.remove('active'); }
+
+function startAgain() {
+  selectedType = null; uploadedFile = null;
+  document.getElementById('correspondence').value = '';
+  document.getElementById('context').value = '';
+  document.getElementById('fileInput').value = '';
+  document.getElementById('filePreview').classList.remove('active');
+  document.getElementById('fileThumbWrap').innerHTML = '';
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('btn1').disabled = true;
+  document.getElementById('results').classList.remove('active');
+  hideError();
+  [1,2,3].forEach(i => { const dot = document.getElementById('dot' + i); dot.classList.remove('active','done'); document.getElementById('num'+i).textContent = i; });
+  document.getElementById('line1').classList.remove('done');
+  document.getElementById('line2').classList.remove('done');
+  document.getElementById('dot1').classList.add('active');
+  document.getElementById('panel1').classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
